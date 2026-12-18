@@ -75,14 +75,16 @@ window.Templates = (() => {
     ].map((o, i) => (i === 1 || i === 2 ? (o.set({ fill: "#ffffff" }), o) : o));
   });
 
-  def("fragile", "Fragile Box", "Bold warning with icons", 80, async ({ w, h, mm, E }) => {
-    const isz = h * 0.58;
+  def("fragile", "Fragile Box", "Bold warning with icons", 90, async ({ w, h, mm, E }) => {
+    const isz = h * 0.46;
+    const textX = isz + mm(8);
+    const textW = w - 2 * isz - mm(16);
     return [
       E.makeShape("frame", { r: mm(2), strokeWidth: mm(0.9) }),
-      await E.makeIcon("glass-full", { size: isz, at: { x: mm(5) + isz / 2, y: h * 0.5 }, role: "icon" }),
-      await E.makeIcon("arrow-big-up-lines", { size: isz * 0.8, at: { x: w - mm(5) - isz * 0.4, y: h * 0.5 } }),
-      E.makeText("FRAGILE", { font: "Archivo Black", role: "title", region: R(isz + mm(7), mm(4), w - isz * 1.8 - mm(14), h * 0.56) }),
-      E.makeText("THIS SIDE UP", { font: "Oswald", weight: 700, spacing: 200, role: "subtitle", region: R(isz + mm(8), h * 0.64, w - isz * 1.8 - mm(16), h * 0.22) }),
+      await E.makeIcon("glass-full", { size: isz, at: { x: mm(4) + isz / 2, y: h * 0.5 }, role: "icon" }),
+      await E.makeIcon("arrow-big-up-lines", { size: isz, at: { x: w - mm(4) - isz / 2, y: h * 0.5 } }),
+      E.makeText("FRAGILE", { font: "Archivo Black", role: "title", region: R(textX, mm(5), textW, h * 0.5) }),
+      E.makeText("THIS SIDE UP", { font: "Oswald", weight: 700, spacing: 150, role: "subtitle", region: R(textX, h * 0.62, textW, h * 0.24) }),
     ];
   });
 
@@ -106,13 +108,15 @@ window.Templates = (() => {
     E.makeText("2026 · Receipts", { font: "Space Mono", align: "left", role: "subtitle", region: R(mm(3), h * 0.68, w - mm(6), h * 0.24) }),
   ]);
 
-  def("wifi", "Guest Wi-Fi", "Scan to join — great on the fridge", 80, async ({ w, h, mm, E }) => {
+  def("wifi", "Guest Wi-Fi", "Scan to join — great on the fridge", 90, async ({ w, h, mm, E }) => {
     const p = mm(2);
     const q = h - 2 * p;
+    const leftW = w - q - mm(7);
+    const isz = h * 0.3;
     return [
-      await E.makeIcon("wifi", { size: h * 0.32, at: { x: mm(4) + h * 0.16, y: h * 0.25 }, role: "icon" }),
-      E.makeText("Guest Wi-Fi", { font: "Poppins", weight: 700, role: "title", region: R(h * 0.36 + mm(5), mm(3), w - q - h * 0.36 - mm(10), h * 0.42) }),
-      E.makeText("Scan me!", { font: "Caveat", weight: 700, role: "subtitle", region: R(mm(3), h * 0.55, w - q - mm(8), h * 0.38) }),
+      E.makeText("Guest Wi-Fi", { font: "Poppins", weight: 700, role: "title", region: R(mm(3), mm(4), leftW, h * 0.42) }),
+      await E.makeIcon("wifi", { size: isz, at: { x: mm(3) + isz / 2, y: h * 0.74 }, role: "icon" }),
+      E.makeText("Scan me!", { font: "Caveat", weight: 700, role: "subtitle", region: R(mm(5) + isz, h * 0.56, leftW - isz - mm(3), h * 0.36) }),
       { qr: Gen.wifiString({ ssid: "MyNetwork", password: "password123" }), size: q, at: { x: w - p - q / 2, y: h / 2 }, role: "qr", form: "wifi" },
     ];
   }, { tags: "qr" });

@@ -17,7 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python tests/test_printer.py
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
 
   build:
     needs: test
@@ -42,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python -m pip install --upgrade pip pyinstaller -r requirements.txt
+      - run: python -m pip install --upgrade pip -r requirements-dev.txt
 
       # ---------------- Windows ----------------
       - name: Build (Windows)

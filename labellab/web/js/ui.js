@@ -67,7 +67,7 @@
     return wrap;
   }
   function numBox(prefix, value, onChange, step = 0.5) {
-    const inp = h("input", { value: (+value).toFixed(1), type: "number", step, onchange: () => onChange(parseFloat(inp.value) || 0) });
+    const inp = h("input", { value: step >= 1 ? Math.round(+value) : (+value).toFixed(1), type: "number", step, onchange: () => onChange(parseFloat(inp.value) || 0) });
     return h("div.num", h("span", prefix), inp);
   }
   function fontButton(current, onPick) {
@@ -150,9 +150,9 @@
       const curated = new Set(Object.values(CATALOG.ICON_SETS).flat());
       iconIndex = Object.entries(TABLER_ICONS).map(([n, v]) => ({ n, hay: (n.replace(/-/g, " ") + " " + v.t).toLowerCase(), cur: curated.has(n) }));
     }
-    const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 || /^\d+$/.test(w));
+    const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^\d+$/.test(w));
     if (!words.length) return [];
-    const plural = (w) => (w.endsWith("s") ? w.slice(0, -1) : w);
+    const plural = (w) => (w.endsWith("ies") ? w.slice(0, -3) + "y" : w.endsWith("es") && /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : w.endsWith("s") ? w.slice(0, -1) : w);
     const scored = [];
     for (const it of iconIndex) {
       let s = 0;
@@ -198,7 +198,7 @@
     const sugBox = h("div.suggest");
     function suggest() {
       sugBox.innerHTML = "";
-      let names = searchIcons(tIn.value + " " + (sub ? sub.text : ""), 11);
+      let names = searchIcons(tIn.value, 11);
       if (names.length < 11) names = [...new Set([...names, ...CATALOG.ICON_SETS.Storage, ...CATALOG.ICON_SETS.Home])].slice(0, 11);
       for (const n of names)
         sugBox.append(h("button.icon-cell", { title: n, html: ti(n, { size: 22 }), onclick: () => setRoleIcon(n) }));
@@ -640,10 +640,11 @@
     const k = (o.ll && o.ll.kind) || "shape";
     const titles = { text: "Text", icon: "Clipart", qr: "QR code", barcode: "Barcode", shape: "Shape", image: "Picture" };
     const wrap = h("div", h("h2", icon(KIND_ICON[k]), titles[k]));
+    const put = (...kids) => wrap.append(...kids.filter((x) => x != null && x !== false)); // DOM append would print "null"
     const R = () => { Ed.canvas.requestRenderAll(); };
     if (k === "text") {
       const refit = () => { if (o.ll.region) Ed.fitText(o, o.ll.region); };
-      wrap.append(
+      put(
         section("Words", h("textarea.textarea", { value: o.text, rows: 2, spellcheck: false, oninput: (e) => { o.set({ text: e.target.value || " " }); o.initDimensions(); refit(); R(); Ed.changed(); } })),
         section("Font", fontButton(o.fontFamily, (f) => {
           const meta = FONT_LIST.find((x) => x.family === f);
@@ -673,26 +674,26 @@
     }
     if (k === "icon") {
       const ic = TABLER_ICONS[o.ll.name] || {};
-      wrap.append(h("p.sub", o.ll.name.replace(/-/g, " ")),
+      put(h("p.sub", o.ll.name.replace(/-/g, " ")),
         h("button.btn.block", { onclick: () => { S.panel = "clipart"; renderRail(); renderDrawer(); } }, icon("replace"), "Swap picture…"),
         ic.f && ic.o ? section("Style", seg([[false, "Outline"], [true, "Solid"]], !!o.ll.filled, async (v) => { o.ll.filled = v; await Ed.rebuildIcon(o); })) : null,
         !o.ll.filled ? section("Line thickness", slider(o.ll.stroke, 0.75, 3.5, 0.25, debounce(async (v) => { const a = Ed.active(); if (a && a.ll.kind === "icon") { a.ll.stroke = v; await Ed.rebuildIcon(a); } }, 120), (v) => v.toFixed(2))) : null);
     }
     if (k === "qr") {
-      wrap.append(h("p.sub", "Scans with any phone camera."),
+      put(h("p.sub", "Scans with any phone camera."),
         section("Contents", h("textarea.textarea", { value: o.ll.data, rows: 4, spellcheck: false, oninput: debounce((e) => { o.ll.data = e.target.value; o.ll.qtype = "text"; o.ll.fields = { text: e.target.value }; Ed.rebuildRaster(o); Ed.changed(); }, 150) })),
         h("button.btn.block", { onclick: () => { S.panel = "qr"; renderRail(); renderDrawer(); } }, icon("forms"), "Wi-Fi / link / list helper…"),
         section("Size", slider(o.ll.size, mm(8), mm(46), 1, debounce((v) => { o.ll.size = v; Ed.rebuildRaster(o); Ed.changed(); }, 60), (v) => (v / Ed.st.printer.dpmm).toFixed(0) + "mm")));
     }
     if (k === "barcode") {
-      wrap.append(section("Value", h("input.input", { value: o.ll.data, spellcheck: false, style: { fontFamily: "Space Mono" }, oninput: debounce((e) => { o.ll.data = e.target.value; Ed.rebuildRaster(o); Ed.changed(); }, 150) })),
+      put(section("Value", h("input.input", { value: o.ll.data, spellcheck: false, style: { fontFamily: "Space Mono" }, oninput: debounce((e) => { o.ll.data = e.target.value; Ed.rebuildRaster(o); Ed.changed(); }, 150) })),
         h("button.btn.block", { onclick: () => { S.panel = "barcode"; renderRail(); renderDrawer(); } }, icon("settings"), "Barcode type & options…"),
         section("Bar width", slider(o.ll.module, 1, 6, 1, (v) => { o.ll.module = v; Ed.rebuildRaster(o); }, (v) => v + " dot")),
         section("Height", slider(o.ll.height, mm(4), mm(44), 1, (v) => { o.ll.height = v; Ed.rebuildRaster(o); }, (v) => (v / Ed.st.printer.dpmm).toFixed(0) + "mm")));
     }
     if (k === "image") {
       const upd = debounce(() => { Ed.rebuildRaster(o); Ed.changed(); }, 60);
-      wrap.append(
+      put(
         section("Turn into dots", seg([["dither", "Photo (dots)"], ["threshold", "Drawing (sharp)"], ["halftone", "Pattern"]], o.ll.mode, (v) => { o.ll.mode = v; upd(); })),
         section("Brightness", slider(o.ll.brightness, -120, 120, 2, (v) => { o.ll.brightness = v; upd(); })),
         section("Contrast", slider(o.ll.contrast, -100, 160, 2, (v) => { o.ll.contrast = v; upd(); })),
@@ -703,13 +704,13 @@
     if (k === "shape") {
       const isGroup = o.type === "group";
       const fillNow = o.fill === "#000" || o.fill === "#000000" ? "black" : o.fill === "#fff" || o.fill === "#ffffff" ? "white" : "none";
-      wrap.append(
+      put(
         !isGroup && o.ll.shape !== "line" ? section("Fill", seg([["none", "None"], ["black", "Black"], ["white", "White"]], fillNow, (v) => { o.set({ fill: v === "none" ? "" : v === "black" ? "#000000" : "#ffffff" }); R(); Ed.changed(); })) : null,
         !isGroup && o.ll.shape !== "line" ? section("Outline", slider(o.strokeWidth, 0, mm(3), 1, (v) => { o.set({ strokeWidth: v }); o.setCoords(); R(); }, (v) => (v / Ed.st.printer.dpmm).toFixed(1) + "mm")) : null,
         o.type === "rect" && o.ll.shape !== "line" ? section("Corner roundness", slider(o.rx || 0, 0, mm(10), 1, (v) => { o.set({ rx: v, ry: v }); R(); })) : null,
         !isGroup && o.type === "rect" && o.ll.shape !== "line" ? toggle("Dashed", !!o.strokeDashArray, (v) => { o.set({ strokeDashArray: v ? [mm(2), mm(1.4)] : null }); R(); Ed.changed(); }) : null);
     }
-    wrap.append(alignBlock(), geomBlock(o), actionsBlock(o));
+    put(alignBlock(), geomBlock(o), actionsBlock(o));
     return wrap;
   }
 
@@ -734,7 +735,7 @@
   // ---------- label bar ----------
   function paperOptions(after) {
     return CATALOG.PAPERS.map((p) => h("button.paper-opt" + (p.id === Ed.st.paperId ? ".on" : ""), {
-      onclick: () => { Ed.setPaper(p.id); S.settings.lastPaper = p.id; saveSettings(); closePop(); applyPaper(); renderLabelbar(); after && after(); },
+      onclick: () => { Ed.setPaper(p.id); S.settings.lastPaper = p.id; saveSettings(); closePop(); applyPaper(); renderLabelbar(); renderProps(); after && after(); },
     }, h("span.swatch" + (p.fx ? "." + p.fx : ""), { style: { background: p.bg } }), p.name, h("small", p.tag)));
   }
   function renderLabelbar() {
@@ -791,7 +792,7 @@
       h("span", `${w} × ${hh} dots`),
       h("span", Ed.st.printer.name),
       h("span.kb.simple-only", "Double-click text to type on the label ✨"),
-      h("span.kb.pro-only", "Hold Shift to scale freely · Alt-drag duplicates? Use Ctrl+D"));
+      h("span.kb.pro-only", "Shift-drag a corner to stretch · Ctrl+D duplicates · arrows nudge"));
   }
 
   // ---------- printer ----------

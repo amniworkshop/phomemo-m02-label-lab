@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label Lab — a fun label maker for the Phomemo M02</title>
+<meta name="description" content="Free, offline label maker for the Phomemo M02 thermal printer. Templates, 30 fonts, 4,500 pictures, QR codes, barcodes and batch printing — straight from your computer over Bluetooth.">
+<meta property="og:title" content="Label Lab — a fun label maker for the Phomemo M02">
+<meta property="og:description" content="Type it, pick a look, print it. Free and open source for Windows, Mac and Linux.">
+<meta property="og:image" content="images/hero-quick.jpg">
+<meta name="theme-color" content="#0d0f15">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='.55' stop-color='%23ff4fa3'/%3E%3Cstop offset='1' stop-color='%23ffb547'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 22h22l8 10-8 10H18z' fill='%23fff'/%3E%3Ccircle cx='40' cy='32' r='3' fill='%23ff4fa3'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Fredoka;font-weight:400;font-display:swap;src:url(fonts/fredoka-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+:root{--bg:#0d0f15;--bg2:#12151d;--panel:#161a23;--line:#262c39;--text:#eceef4;--muted:#9aa2b5;--dim:#6b7386;
+  --a1:#7c5cff;--a2:#ff4fa3;--a3:#ffb547;--ok:#3ee0b5;--grad:linear-gradient(120deg,var(--a1),var(--a2) 55%,var(--a3))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;line-height:1.1;margin:0}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(13,15,21,.8);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.05)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:700 20px Fredoka;text-decoration:none}
+.logo{width:34px;height:34px;border-radius:11px;background:var(--grad);display:grid;place-items:center;transform:rotate(-6deg);box-shadow:0 4px 18px rgba(255,79,163,.35)}
+nav .links{display:flex;gap:24px;margin-left:auto;font-size:15px;color:var(--muted)}
+nav .links a{text-decoration:none}
+nav .links a:hover{color:var(--text)}
+.gh{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:14px;font-weight:700}
+.gh:hover{border-color:var(--dim)}
+
+/* hero */
+.hero{position:relative;padding:90px 0 40px;text-align:center;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-200px -20% auto;height:700px;background:radial-gradient(600px 300px at 30% 30%,rgba(124,92,255,.28),transparent 70%),radial-gradient(500px 260px at 70% 20%,rgba(255,79,163,.22),transparent 70%),radial-gradient(400px 220px at 55% 60%,rgba(255,181,71,.12),transparent 70%);pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.35);font-size:14px;color:#cfc4ff;position:relative}
+.hero h1{font-size:clamp(44px,7vw,84px);margin:22px 0 18px;position:relative;letter-spacing:-.5px}
+.hero p.lead{font-size:clamp(18px,2.2vw,22px);color:var(--muted);max-width:720px;margin:0 auto 34px;position:relative}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:14px;font:700 17px Fredoka;text-decoration:none;border:1px solid var(--line);background:var(--panel);transition:transform .15s,box-shadow .15s,filter .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 10px 30px rgba(255,79,163,.35)}
+.btn.primary:hover{filter:brightness(1.08);box-shadow:0 14px 38px rgba(255,79,163,.5)}
+.btn small{font:500 12px Inter;opacity:.8;display:block}
+.note{color:var(--dim);font-size:14px;margin-top:14px;position:relative}
+.window{position:relative;margin:56px auto 0;max-width:1060px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4);background:#11141c}
+.window .bar{height:34px;display:flex;align-items:center;gap:7px;padding:0 14px;background:#191d27;border-bottom:1px solid rgba(255,255,255,.05)}
+.window .bar i{width:11px;height:11px;border-radius:50%;background:#3a4050}
+.window .bar i:nth-child(1){background:#ff5f57}.window .bar i:nth-child(2){background:#febc2e}.window .bar i:nth-child(3){background:#28c840}
+.window img{width:100%}
+
+/* sections */
+section{padding:90px 0}
+.kicker{font:700 13px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--a2);margin-bottom:12px}
+.sec-head{text-align:center;max-width:720px;margin:0 auto 54px}
+.sec-head h2{font-size:clamp(32px,4.4vw,50px);margin-bottom:14px}
+.sec-head p{color:var(--muted);margin:0;font-size:19px}
+
+/* two modes */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.mode{border-radius:22px;padding:34px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--bg2))}
+.mode h3{font-size:28px;margin:10px 0 10px}
+.mode p{color:var(--muted);margin:0 0 16px}
+.mode ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.mode li{display:flex;gap:10px;align-items:flex-start}
+.mode li::before{content:"✓";color:var(--ok);font-weight:700}
+.mode .emoji{font-size:34px}
+
+/* features */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{border-radius:18px;padding:26px;background:var(--panel);border:1px solid var(--line);transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-4px);border-color:rgba(124,92,255,.5)}
+.card .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;margin-bottom:16px;background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.card h3{font-size:21px;margin-bottom:8px}
+.card p{margin:0;color:var(--muted);font-size:15.5px}
+
+/* showcase */
+.show{display:grid;grid-template-columns:1.25fr 1fr;gap:50px;align-items:center;margin-bottom:90px}
+.show:nth-child(even){grid-template-columns:1fr 1.25fr}
+.show:nth-child(even) .shot{order:2}
+.show .shot{border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.show h3{font-size:34px;margin-bottom:14px}
+.show p{color:var(--muted);margin:0 0 14px;font-size:18px}
+.tag{display:inline-block;padding:4px 10px;border-radius:8px;font:700 12px Inter;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,181,71,.14);color:var(--a3);margin-bottom:14px}
+
+/* gallery */
+.gallery{border-radius:22px;overflow:hidden;border:1px solid var(--line);max-width:960px;margin:0 auto;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.papers{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:36px}
+.paper{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 7px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.paper span{width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.2)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:s}
+.step{position:relative;padding:30px 26px 26px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-18px;left:24px;width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font:700 20px Fredoka;color:#fff;box-shadow:0 8px 20px rgba(255,79,163,.35)}
+.step h3{font-size:22px;margin:8px 0 8px}
+.step p{margin:0;color:var(--muted);font-size:15.5px}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
+.dl a{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);text-decoration:none;transition:.15s}
+.dl a:hover{border-color:var(--a1);transform:translateY(-2px)}
+.dl .os{font-size:28px}
+.dl b{font:700 18px Fredoka;display:block}
+.dl small{color:var(--dim);font-size:13px}
+
+/* faq */
+.faq{max-width:820px;margin:0 auto;display:grid;gap:12px}
+details{border-radius:16px;background:var(--panel);border:1px solid var(--line);padding:18px 22px}
+summary{cursor:pointer;font:700 18px Fredoka;list-style:none;display:flex;justify-content:space-between;gap:14px}
+summary::after{content:"+";color:var(--a2);font-size:24px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted);margin:12px 0 0}
+code{font:600 14px ui-monospace,Consolas,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+
+footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap}
+footer a{color:var(--muted)}
+
+@media (max-width:900px){
+  .modes,.grid,.steps,.dl{grid-template-columns:1fr}
+  .show,.show:nth-child(even){grid-template-columns:1fr;gap:24px}
+  .show:nth-child(even) .shot{order:0}
+  nav .links{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59 -5.59a2.41 2.41 0 0 0 0 -3.41l-7.71 -7.71a2 2 0 0 0 -1.42 -.59h-5.17a3 3 0 0 0 -3 3z"/></svg></span>Label Lab</a>
+    <div class="links"><a href="#features">Features</a><a href="#templates">Templates</a><a href="#download">Download</a><a href="#faq">FAQ</a></div>
+    <a class="gh" href="https://github.com/ryedwards/phomemo-m02-label-lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg>GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="pill">🏷️ Free &amp; open source · Windows · Mac · Linux</span>
+    <h1>Labels you'll actually<br><span class="grad">love to make.</span></h1>
+    <p class="lead">Label Lab turns the little Phomemo M02 thermal printer into a real label maker. Type a word, pick a picture and a style, hit print — straight from your computer over Bluetooth.</p>
+    <div class="cta">
+      <a class="btn primary" href="#download">⬇ Download Label Lab</a>
+      <a class="btn" href="#features">See what it can do</a>
+    </div>
+    <div class="note">No account, no internet, no phone app. Your labels stay on your computer.</div>
+    <div class="window">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <img src="images/demo.gif" alt="Typing BATTERIES, picking a battery picture, a bold style and yellow paper, then the print preview" width="784" height="389">
+    </div>
+  </div>
+</header>
+
+<section id="modes">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Made for the whole house</div>
+      <h2>Easy enough for the kids.<br>Powerful enough for you.</h2>
+      <p>Flip between two modes any time with one switch at the top of the window.</p>
+    </div>
+    <div class="modes">
+      <div class="mode">
+        <div class="emoji">😊</div>
+        <h3>Simple mode</h3>
+        <p>Big friendly buttons and a "Quick Label" panel that does the thinking.</p>
+        <ul>
+          <li>Type the words — they shrink to fit by themselves</li>
+          <li>Pictures are suggested from what you type</li>
+          <li>Pick from 8 ready-made styles, then print</li>
+          <li>A preview shows exactly what comes out (plus confetti 🎉)</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <div class="emoji">⚡</div>
+        <h3>Pro mode</h3>
+        <p>Everything a tinkerer wants, without getting in the way.</p>
+        <ul>
+          <li>Layers, locking and exact millimetre positioning</li>
+          <li>Letter spacing, line spacing, stretch, rotation</li>
+          <li>Batch printing from a list or a spreadsheet</li>
+          <li>Auto-numbered barcodes: <code>BIN-001</code> … <code>BIN-050</code></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Everything in the box</div>
+      <h2>All the good stuff. <span class="grad">Zero setup.</span></h2>
+      <p>Everything is built in and works offline — fonts, pictures and all.</p>
+    </div>
+    <div class="grid">
+      <div class="card" style="--c:#9b85ff"><div class="ic">🗂️</div><h3>12 templates</h3><p>Storage bins, pantry jars, toy boxes, freezer bags, cable flags, name tags, file folders, guest Wi-Fi and more.</p></div>
+      <div class="card" style="--c:#ff4fa3"><div class="ic">🔤</div><h3>30 fonts</h3><p>Bold, clean, fun, script, handwritten, classic and typewriter — hand-picked Google Fonts that look great small.</p></div>
+      <div class="card" style="--c:#3ee0b5"><div class="ic">🎨</div><h3>4,500 pictures</h3><p>Searchable clipart with handy sets for the kitchen, garage, toys, tech and holidays. Outline or solid.</p></div>
+      <div class="card" style="--c:#4fb3ff"><div class="ic">📱</div><h3>QR codes</h3><p>Put a "what's inside" list on a bin, share your Wi-Fi with guests, or link to a manual. Any phone camera can scan them.</p></div>
+      <div class="card" style="--c:#a3e635"><div class="ic">▮▯▮</div><h3>Barcodes</h3><p>Code 128, Code 39, EAN, UPC, ITF-14 and Codabar — lined up to the printer's dots so they actually scan.</p></div>
+      <div class="card" style="--c:#fbbf24"><div class="ic">🖼️</div><h3>Your own pictures</h3><p>Drop in a photo or drawing and turn it into crisp black-and-white dots, with brightness and contrast controls.</p></div>
+      <div class="card" style="--c:#f472b6"><div class="ic">✨</div><h3>Every paper roll</h3><p>Preview on white, clear, frosted, gold and silver sparkle, and six pastel colours before you print.</p></div>
+      <div class="card" style="--c:#22d3ee"><div class="ic">📚</div><h3>Batch printing</h3><p>Paste a list (or columns from Excel) and print a whole run of labels in one go.</p></div>
+      <div class="card" style="--c:#ffb547"><div class="ic">🎯</div><h3>What you see prints</h3><p>The editor works at the printer's real resolution, and the preview shows every single dot before it prints.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="tour" style="padding-top:10px">
+  <div class="wrap">
+    <div class="show">
+      <div class="shot"><img src="images/qr-contents.jpg" alt="A bin label with a QR code listing its contents, on mint paper" loading="lazy"></div>
+      <div><span class="tag">QR codes</span><h3>"What's in this bin?"<br>Just scan it.</h3><p>Type the contents of a box, one item per line. Label Lab packs the list into a QR code — scan it with any phone camera to see what's inside, no app or internet needed.</p><p>Also great for guest Wi-Fi on the fridge.</p></div>
+    </div>
+    <div class="show">
+      <div class="shot"><img src="images/clipart.jpg" alt="A pantry label reading Coffee with a coffee cup picture, on yellow paper" loading="lazy"></div>
+      <div><span class="tag">Clipart</span><h3>A picture for everything.</h3><p>Browse hand-picked sets for the kitchen, garage, toys and holidays — or search all 4,500. Click one to add it, click another to swap it.</p></div>
+    </div>
+    <div class="show">
+      <div class="shot"><img src="images/fonts-gold.jpg" alt="A holiday tote label in an elegant serif font on gold sparkle paper, with the font list open" loading="lazy"></div>
+      <div><span class="tag">Fonts &amp; paper</span><h3>Fancy when you want it.</h3><p>Pick from 30 fonts, add borders, and see your design on the actual roll you're using — including gold and silver sparkle.</p></div>
+    </div>
+    <div class="show">
+      <div class="shot"><img src="images/batch-preview.jpg" alt="Print preview of five numbered inventory labels with barcodes" loading="lazy"></div>
+      <div><span class="tag">Pro: batch</span><h3>Fifty bins? One click.</h3><p>Design one label with placeholders like <code>{{1}}</code> and <code>BIN-{{n}}</code>, paste your list, and print the whole run — each label with its own name and numbered barcode.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="templates" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Templates</div>
+      <h2>Start from something great.</h2>
+      <p>Every template is fully editable — change the words, pictures, fonts and paper.</p>
+    </div>
+    <div class="gallery"><img src="images/templates.png" alt="Twelve label templates shown on different coloured papers" loading="lazy"></div>
+    <div class="papers">
+      <div class="paper"><span style="background:#fff"></span>White sticker</div>
+      <div class="paper"><span style="background:repeating-conic-gradient(#3a4050 0 25%,#252a35 0 50%) 0 0/8px 8px"></span>Transparent</div>
+      <div class="paper"><span style="background:linear-gradient(135deg,#f3d488,#d9ab45)"></span>Gold sparkle</div>
+      <div class="paper"><span style="background:linear-gradient(135deg,#e8ebf0,#aab1bd)"></span>Silver sparkle</div>
+      <div class="paper"><span style="background:#f8c8d6"></span>Pink</div>
+      <div class="paper"><span style="background:#bfdff6"></span>Blue</div>
+      <div class="paper"><span style="background:#d9c9f3"></span>Lavender</div>
+      <div class="paper"><span style="background:#fbeb9c"></span>Yellow</div>
+      <div class="paper"><span style="background:#c5ecd0"></span>Mint</div>
+      <div class="paper"><span style="background:#fdcfa3"></span>Orange</div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Get started</div>
+      <h2>Printing in three steps.</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Pair the printer</h3><p>Turn on your M02 and pair it in your computer's Bluetooth settings, just like headphones.</p></div>
+      <div class="step"><h3>Download &amp; open</h3><p>Grab the file for your computer below, unzip it and double-click Label Lab. It finds the printer for you.</p></div>
+      <div class="step"><h3>Make a label</h3><p>Type, pick a picture, press <b>Print</b>. That's it — go label everything!</p></div>
+    </div>
+    <div class="dl">
+      <a href="https://github.com/ryedwards/phomemo-m02-label-lab/releases/latest/download/LabelLab-windows.zip"><span class="os">🪟</span><span><b>Windows</b><small>Windows 10 &amp; 11 · tested</small></span></a>
+      <a href="https://github.com/ryedwards/phomemo-m02-label-lab/releases/latest"><span class="os">🍎</span><span><b>Mac</b><small>Apple Silicon &amp; Intel · beta</small></span></a>
+      <a href="https://github.com/ryedwards/phomemo-m02-label-lab/releases/latest/download/LabelLab-linux-x64.tar.gz"><span class="os">🐧</span><span><b>Linux</b><small>x64 · beta</small></span></a>
+    </div>
+    <p class="note" style="text-align:center">Needs Microsoft Edge or Google Chrome installed (most computers already have one). Older downloads are on the <a href="https://github.com/ryedwards/phomemo-m02-label-lab/releases">releases page</a>.</p>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head"><div class="kicker">FAQ</div><h2>Questions? Answers.</h2></div>
+    <div class="faq">
+      <details><summary>Which printers does it work with?</summary><p>It's built and tested with the original <b>Phomemo M02</b>. There's a setting for the <b>M02S and M02 Pro</b> (their higher-resolution print head) too, but those haven't been tested on real hardware yet. It uses the regular 53&nbsp;mm M02 paper rolls, and you choose how long each label is.</p></details>
+      <details><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>That warning appears for new apps that haven't been code-signed yet. Click <b>More info → Run anyway</b>. Label Lab is open source, so anyone can read exactly what it does.</p></details>
+      <details><summary>Do I need the internet or an account?</summary><p>No. Everything — fonts, pictures, QR codes — is built in. Label Lab only talks to your printer, and your saved labels stay in your Documents folder.</p></details>
+      <details><summary>It can't find my printer.</summary><p>Make sure the printer is switched on, charged and paired in Bluetooth settings first. Then click the printer button at the top of Label Lab and press <b>Check</b>. You can also print a test pattern from there. On Linux, run <code>sudo rfcomm bind 0 &lt;printer address&gt; 1</code> once after pairing.</p></details>
+      <details><summary>The print is faint or upside down.</summary><p>Open the printer settings (the printer button at the top) and try <b>Darkness: Dark</b> — great for glitter and clear rolls — or turn on <b>Print upside down</b>.</p></details>
+      <details><summary>Is it really free?</summary><p>Yes — free and open source under the MIT license. If you're a developer, the code is on <a href="https://github.com/ryedwards/phomemo-m02-label-lab">GitHub</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>Label Lab · MIT license · Made for labelling all the things.</div>
+    <div>Not affiliated with or endorsed by Phomemo. "Phomemo" is a trademark of its owner. · <a href="https://github.com/ryedwards/phomemo-m02-label-lab">Source on GitHub</a></div>
+  </div>
+</footer>
+</body>
+</html>
