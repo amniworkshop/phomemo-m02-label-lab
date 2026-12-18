@@ -1,0 +1,21 @@
+{
+  "name": "labellab-assets",
+  "private": true,
+  "description": "Build-time only: fetches vendored JS libs, fonts and icons into labellab/web",
+  "dependencies": {
+    "fabric": "5.3.0",
+    "jsbarcode": "3.11.6",
+    "qrcode-generator": "1.4.4",
+    "@tabler/icons": "3.24.0",
+    "@fontsource/bebas-neue": "*", "@fontsource/oswald": "*", "@fontsource/anton": "*",
+    "@fontsource/montserrat": "*", "@fontsource/poppins": "*", "@fontsource/roboto-slab": "*",
+    "@fontsource/archivo-black": "*", "@fontsource/righteous": "*", "@fontsource/bungee": "*",
+    "@fontsource/fredoka": "*", "@fontsource/baloo-2": "*", "@fontsource/lobster": "*",
+    "@fontsource/pacifico": "*", "@fontsource/permanent-marker": "*", "@fontsource/caveat": "*",
+    "@fontsource/patrick-hand": "*", "@fontsource/amatic-sc": "*", "@fontsource/press-start-2p": "*",
+    "@fontsource/special-elite": "*", "@fontsource/courier-prime": "*", "@fontsource/space-mono": "*",
+    "@fontsource/inter": "*", "@fontsource/nunito": "*", "@fontsource/comfortaa": "*",
+    "@fontsource/abril-fatface": "*", "@fontsource/playfair-display": "*", "@fontsource/cinzel": "*",
+    "@fontsource/josefin-sans": "*", "@fontsource/rubik-mono-one": "*", "@fontsource/luckiest-guy": "*"
+  }
+}

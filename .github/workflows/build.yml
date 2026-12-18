@@ -1,0 +1,129 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to attach files to a GitHub Release on tag pushes
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python tests/test_printer.py
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: macos-latest      # Apple Silicon
+            name: macos-arm64
+          - os: macos-15-intel    # Intel (last x86 runner image)
+            name: macos-x64
+          - os: ubuntu-22.04      # older glibc = runs on more distros
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    env:
+      # Signing switches on automatically once these secrets exist.
+      HAS_WIN_SIGNING: ${{ secrets.AZURE_CLIENT_ID != '' }}
+      HAS_MAC_SIGNING: ${{ secrets.MACOS_CERTIFICATE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install --upgrade pip pyinstaller -r requirements.txt
+
+      # ---------------- Windows ----------------
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name LabelLab
+          --add-data "labellab/web;labellab/web"
+          --hidden-import serial.tools.list_ports launcher.py
+      - name: Sign (Azure Artifact Signing)
+        if: runner.os == 'Windows' && env.HAS_WIN_SIGNING == 'true'
+        uses: azure/trusted-signing-action@v0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}            # e.g. https://eus.codesigning.azure.net/
+          trusted-signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files-folder: dist
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/LabelLab.exe -DestinationPath LabelLab-${{ matrix.name }}.zip
+
+      # ---------------- macOS ----------------
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: >
+          pyinstaller --noconfirm --windowed --name "Label Lab"
+          --osx-bundle-identifier io.github.labellab
+          --add-data "labellab/web:labellab/web"
+          --hidden-import serial.tools.list_ports launcher.py
+      - name: Sign + notarize (macOS)
+        if: runner.os == 'macOS' && env.HAS_MAC_SIGNING == 'true'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}             # base64 .p12 of "Developer ID Application"
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}   # "Developer ID Application: Name (TEAMID)"
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}           # app-specific password
+        run: |
+          KC=build.keychain; KCPW=$(uuidgen)
+          echo "$MACOS_CERTIFICATE" | base64 --decode > cert.p12
+          security create-keychain -p "$KCPW" $KC
+          security default-keychain -s $KC
+          security unlock-keychain -p "$KCPW" $KC
+          security import cert.p12 -k $KC -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" $KC
+          codesign --force --deep --timestamp --options runtime \
+            --entitlements packaging/entitlements.plist \
+            --sign "$MACOS_SIGNING_IDENTITY" "dist/Label Lab.app"
+          ditto -c -k --keepParent "dist/Label Lab.app" notarize.zip
+          xcrun notarytool submit notarize.zip --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "dist/Label Lab.app"
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent "dist/Label Lab.app" LabelLab-${{ matrix.name }}.zip
+
+      # ---------------- Linux ----------------
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm --onefile --name labellab \
+            --add-data "labellab/web:labellab/web" \
+            --hidden-import serial.tools.list_ports launcher.py
+          tar -czf LabelLab-${{ matrix.name }}.tar.gz -C dist labellab
+
+      # ---------------- publish ----------------
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LabelLab-${{ matrix.name }}
+          path: LabelLab-${{ matrix.name }}.*
+      - name: Attach to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LabelLab-${{ matrix.name }}.*
+          generate_release_notes: true

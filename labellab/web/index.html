@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Label Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='.55' stop-color='%23ff4fa3'/%3E%3Cstop offset='1' stop-color='%23ffb547'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 22h22l8 10-8 10H18z' fill='%23fff'/%3E%3Ccircle cx='40' cy='32' r='3' fill='%23ff4fa3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="simple booting">
+<div id="boot"><div class="boot-logo"></div><div class="boot-text">Warming up the label lab…</div></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" id="logo"></div>
+    <div class="brand-txt"><b>Label Lab</b><small>for Phomemo M02</small></div>
+  </div>
+  <div class="docname-wrap"><input id="docName" spellcheck="false" title="Label name"></div>
+  <div class="seg" id="modeSeg" role="tablist">
+    <button data-mode="simple" class="on">😊 Simple</button>
+    <button data-mode="pro">⚡ Pro</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="tb-group">
+    <button class="icon-btn" id="btnNew" title="New label"></button>
+    <button class="icon-btn" id="btnOpen" title="My labels (Ctrl+O)"></button>
+    <button class="icon-btn" id="btnSave" title="Save (Ctrl+S)"></button>
+    <span class="tb-sep"></span>
+    <button class="icon-btn" id="btnUndo" title="Undo (Ctrl+Z)"></button>
+    <button class="icon-btn" id="btnRedo" title="Redo (Ctrl+Y)"></button>
+  </div>
+  <button class="printer-pill" id="printerPill" title="Printer settings">
+    <span class="dot"></span><span class="pp-text">Looking for printer…</span>
+  </button>
+  <div class="print-group">
+    <div class="copies" title="Copies">
+      <button id="copiesMinus">−</button><input id="copies" value="1" inputmode="numeric"><button id="copiesPlus">+</button>
+    </div>
+    <button class="btn-print" id="btnPrint" title="Print (Ctrl+P) — Shift+click skips the preview"><span class="ico" id="printIco"></span><span>Print</span></button>
+  </div>
+</header>
+
+<main class="app">
+  <nav class="rail" id="rail"></nav>
+  <aside class="drawer" id="drawer"></aside>
+  <section class="stage-wrap">
+    <div class="labelbar" id="labelbar"></div>
+    <div class="stage" id="stage">
+      <div class="roll" id="roll">
+        <div class="paper" id="paper">
+          <div class="paper-fx"></div>
+          <div class="canvas-holder" id="holder"><canvas id="c"></canvas><div class="safe-area" id="safe"></div></div>
+        </div>
+      </div>
+      <div class="zoom-ctl">
+        <button class="icon-btn sm" id="zoomOut" title="Zoom out"></button>
+        <button class="zoom-val" id="zoomVal" title="Fit">100%</button>
+        <button class="icon-btn sm" id="zoomIn" title="Zoom in"></button>
+      </div>
+      <div class="drop-hint" id="dropHint"><div>Drop a picture to add it</div></div>
+    </div>
+    <div class="stage-foot" id="stageFoot"></div>
+  </section>
+  <aside class="props" id="props"></aside>
+</main>
+
+<div id="toasts"></div>
+<input type="file" id="fileImage" accept="image/*" hidden>
+<input type="file" id="fileDesign" accept=".json,application/json" hidden>
+
+<script src="vendor/fabric.min.js"></script>
+<script src="vendor/JsBarcode.all.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="icons/icons.js"></script>
+<script src="js/fonts-meta.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/util.js"></script>
+<script src="js/generators.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/render.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
