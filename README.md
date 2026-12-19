@@ -1,13 +1,13 @@
 # Label Lab
 
-[![Build](https://github.com/ryedwards/phomemo-m02-label-lab/actions/workflows/build.yml/badge.svg)](https://github.com/ryedwards/phomemo-m02-label-lab/actions/workflows/build.yml)
+[![Build](https://github.com/amniworkshop/phomemo-m02-label-lab/actions/workflows/build.yml/badge.svg)](https://github.com/amniworkshop/phomemo-m02-label-lab/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 A desktop label designer for the **Phomemo M02** thermal printer. It prints over Bluetooth serial, so you don't need the phone app.
 
-**Just want to make labels?** The website has screenshots and downloads: **https://ryedwards.github.io/phomemo-m02-label-lab/**
+**Just want to make labels?** The website has screenshots and downloads: **https://amniworkshop.github.io/phomemo-m02-label-lab/**
 
 This README is for people who want to build, hack on, or reuse the code.
 
@@ -32,7 +32,7 @@ This README is for people who want to build, hack on, or reuse the code.
 ## Quick start
 
 ```bash
-git clone https://github.com/ryedwards/phomemo-m02-label-lab.git
+git clone https://github.com/amniworkshop/phomemo-m02-label-lab.git
 cd phomemo-m02-label-lab
 python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
