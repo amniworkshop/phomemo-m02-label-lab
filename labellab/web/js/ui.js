@@ -26,8 +26,9 @@
   await document.fonts.ready;
   fabric.util.clearFabricFontCache && fabric.util.clearFabricFontCache();
 
-  try { Object.assign(S.settings, await api.get("/api/settings")); } catch { /* first run */ }
-  const saveSettings = debounce(() => api.post("/api/settings", S.settings), 400);
+  const B = await backendReady;
+  try { Object.assign(S.settings, await B.getSettings()); } catch { /* first run */ }
+  const saveSettings = debounce(() => B.saveSettings(S.settings), 400);
 
   Ed.st.printer = CATALOG.PRINTERS.find((p) => p.id === S.settings.printerId) || CATALOG.PRINTERS[0];
   Ed.st.paperId = S.settings.lastPaper || "white-sticker";
@@ -796,41 +797,104 @@
   }
 
   // ---------- printer ----------
+  const portName = (dev) => (S.ports.find((p) => p.device === dev) || {}).name || dev;
   function setPill(state, text) {
     const p = $("#printerPill");
     p.className = "printer-pill " + state;
     $(".pp-text", p).textContent = text;
   }
   async function detectPrinter({ query = true } = {}) {
+    if (!B.supported) return setPill("warn", "Printing needs Chrome or Edge");
     try {
-      const r = await api.get("/api/ports");
+      const r = await B.ports();
       S.ports = r.ports;
       S.port = S.settings.port && r.ports.some((p) => p.device === S.settings.port) ? S.settings.port : r.best;
     } catch { S.ports = []; S.port = null; }
-    if (!S.port) return setPill("err", "No printer paired");
-    const label = (S.ports.find((p) => p.device === S.port) || {}).name || S.port;
-    if (!query) return setPill("", `${label} · ${S.port}`);
+    if (!S.port) return setPill("err", B.canChoosePort ? "Connect printer" : "No printer paired");
+    const label = portName(S.port);
+    if (!query) return setPill("", B.kind === "desktop" ? `${label} · ${S.port}` : label);
     setPill("busy", `Connecting to ${label}…`);
-    const info = await api.get("/api/info?port=" + encodeURIComponent(S.port)).catch(() => ({ ok: false }));
+    let info = await B.info(S.port).catch(() => ({ ok: false }));
+    if (!(info.ok && info.firmware) && B.canChoosePort) {
+      // The browser can't tell which allowed port is the printer (Windows makes two per
+      // pairing and only one prints), so if this one doesn't answer, try the others.
+      for (const p of S.ports) {
+        if (p.device === S.port) continue;
+        setPill("busy", `Trying ${p.label}…`);
+        const alt = await B.info(p.device).catch(() => ({ ok: false }));
+        if (alt.ok && alt.firmware) { info = alt; S.port = S.settings.port = p.device; saveSettings(); break; }
+      }
+    }
     S.info = info;
     if (info.ok && info.firmware) setPill("ok", `${label} · ready`);
     else setPill("warn", `${label} · switch it on?`);
   }
-  $("#printerPill").onclick = printerDialog;
+  $("#printerPill").onclick = () => (B.canChoosePort && B.supported && !S.ports.length ? connectDialog() : printerDialog());
+
+  // ---------- connecting (browser version) ----------
+  // A web page can't see the printer until the user picks its port in the browser's own list.
+  // Windows makes two Bluetooth COM ports for each printer and only one of them prints, and the
+  // browser doesn't show which is which, so the steps say so and detectPrinter() tries each
+  // allowed port.
+  const NOT_ANSWERING = "That port didn't answer. Windows makes two ports for each printer and only one prints: press “Choose printer” again and pick the other one marked “Paired”. Also check the printer is switched on.";
+  const connectSteps = () => h("ol.connect-steps",
+    h("li", h("b", "Switch the printer on"), " and pair it in your computer's Bluetooth settings, like a pair of headphones. You only do this once."),
+    h("li", "Press ", h("b", "Choose printer"), ". Your browser shows a list: pick a port marked ", h("b", "Paired"), " and press ", h("b", "Connect"), "."),
+    h("li", "Label Lab checks it. If that port doesn't answer, press ", h("b", "Choose printer"), " again and pick the ", h("b", "other"), " “Paired” port. After that it finds the right one by itself."));
+  /** Shows the browser's port list, then checks the printer. Call it from a click. → true / false / null (cancelled) */
+  async function connectPrinter() {
+    let id;
+    try { id = await B.choosePort(); }
+    catch (err) { if (err.name !== "NotFoundError") toast("Couldn't use that port: " + err.message, "err"); return null; }
+    if (!id) return null;
+    S.settings.port = id; saveSettings();
+    await detectPrinter();
+    return !!(S.info && S.info.ok && S.info.firmware);
+  }
+  function connectDialog() {
+    const msg = h("div.connect-msg");
+    return modal("Connect your printer", h("div", connectSteps(), msg), {
+      actions: [
+        { label: "Not now", value: false },
+        { label: "Choose printer", icon: "plug-connected", primary: true, onClick: async (close) => {
+          msg.className = "connect-msg"; msg.textContent = "Checking the printer…";
+          const ok = await connectPrinter();
+          if (ok) { toast("Printer connected!", "ok"); close(true); }
+          else if (ok === false) { msg.className = "connect-msg warn"; msg.textContent = "⚠ " + NOT_ANSWERING; }
+          else msg.textContent = "";
+        } },
+      ],
+    });
+  }
   async function printerDialog() {
     const portSel = h("select.select");
     const fillPorts = () => {
       portSel.innerHTML = "";
       for (const p of S.ports) portSel.append(h("option", { value: p.device, selected: p.device === S.port }, p.label));
-      if (!S.ports.length) portSel.append(h("option", { value: "" }, "No serial ports found"));
+      if (!S.ports.length) portSel.append(h("option", { value: "" }, B.canChoosePort ? "Not connected: press “Choose printer”" : "No serial ports found"));
     };
     fillPorts();
     portSel.onchange = () => { S.settings.port = portSel.value; S.port = portSel.value; saveSettings(); };
     const status = h("div.hint", S.info && S.info.ok ? `Firmware ${S.info.firmware} · battery level ${S.info.battery}` : "Not connected yet.");
+    const check = async (btn) => { btn.disabled = true; await detectPrinter(); fillPorts(); status.textContent = S.info && S.info.ok && S.info.firmware ? `✅ Connected · firmware ${S.info.firmware} · battery level ${S.info.battery}` : "⚠ No answer. Is it switched on and nearby?" + (B.canChoosePort && S.ports.length < 2 ? " If it is, press “Choose printer” and pick the other “Paired” port." : ""); btn.disabled = false; };
+    const choose = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      status.textContent = "Checking the printer…";
+      const ok = await connectPrinter();
+      fillPorts();
+      status.textContent = ok ? `✅ Connected · firmware ${S.info.firmware} · battery level ${S.info.battery}` : ok === false ? "⚠ " + NOT_ANSWERING : "Not connected yet.";
+      btn.disabled = false;
+    };
+    const tip = B.kind === "browser"
+      ? (B.supported ? connectSteps()
+        : h("span", "Designing works in any browser, but printing needs Chrome or Edge on a computer. Open this page in one of those to print."))
+      : h("span", "Pair the printer in your Bluetooth settings first (Linux: also run `sudo rfcomm bind 0 <MAC> 1`). Label Lab picks the right port automatically.");
     const body = h("div",
-      h("div.tip", icon("bluetooth"), h("span", "Pair the printer in your Bluetooth settings first (Linux: also run `sudo rfcomm bind 0 <MAC> 1`). Label Lab picks the right port automatically.")),
+      h("div.tip", icon("bluetooth"), tip),
       section("Printer port", h("div.row", h("div.grow", portSel),
-        h("button.btn", { onclick: async (e) => { e.currentTarget.disabled = true; await detectPrinter(); fillPorts(); status.textContent = S.info && S.info.ok ? `✅ Connected · firmware ${S.info.firmware} · battery level ${S.info.battery}` : "⚠ No answer — is it switched on and nearby?"; e.currentTarget.disabled = false; } }, icon("refresh"), "Check")), status),
+        B.canChoosePort && B.supported ? h("button.btn", { onclick: choose }, icon("plug-connected"), "Choose printer") : null,
+        h("button.btn", { onclick: (e) => check(e.currentTarget) }, icon("refresh"), "Check")), status),
       section("Model", seg(CATALOG.PRINTERS.map((p) => [p.id, p.name]), Ed.st.printer.id, (v) => { S.settings.printerId = v; Ed.setPrinter(v); lastW = Ed.labelSize().w; saveSettings(); renderFoot(); renderLabelbar(); }),
         h("div.hint", "M02 = 384 dots across. M02S / M02 Pro = 576 dots (300 dpi).")),
       section("Darkness", seg([[0, "Printer default"], [1, "Light"], [3, "Medium"], [5, "Dark"]], S.settings.density, (v) => { S.settings.density = v; saveSettings(); }),
@@ -842,7 +906,7 @@
     );
     await modal("Printer", body, {
       actions: [
-        { label: "Print test pattern", icon: "test-pipe", onClick: async () => { setPill("busy", "Printing test…"); const r = await api.post("/api/test", { port: S.port, dots: Ed.st.printer.dots }); r.ok ? (toast(r.acked ? "Test pattern printed!" : "Test sent, but the printer didn't confirm", r.acked ? "ok" : "warn"), detectPrinter({ query: false })) : (toast(r.error, "err", 6000), setPill("err", "Print failed")); } },
+        { label: "Print test pattern", icon: "test-pipe", onClick: async () => { setPill("busy", "Printing test…"); const r = await B.testPrint(S.port, Ed.st.printer.dots); r.ok ? (toast(r.acked ? "Test pattern printed!" : "Test sent, but the printer didn't confirm", r.acked ? "ok" : "warn"), detectPrinter({ query: false })) : (toast(r.error, "err", 6000), setPill("err", "Print failed")); } },
         { label: "Done", primary: true, value: true },
       ],
     });
@@ -883,7 +947,7 @@
       const lenMm = (job.height / Ed.st.printer.dpmm).toFixed(0);
       const ok = await modal(count > 1 ? `Print ${count} labels?` : "Ready to print!", h("div", box,
         h("div.pv-stats", h("span", "Paper ", h("b", paper.name)), h("span", "Labels ", h("b", count)), h("span", "Paper used ", h("b", `≈ ${lenMm} mm`)),
-          h("span", "Printer ", h("b", S.port || "none"))),
+          h("span", "Printer ", h("b", S.port ? portName(S.port) : "none"))),
         count > previews.length ? h("div.hint", { style: { textAlign: "center" } }, `Showing the first ${previews.length}.`) : null,
         h("div.hint", { style: { textAlign: "center" } }, "This is exactly what the printer will make — every dot.")),
       { wide: true, actions: [{ label: "Back to editing", value: false }, { label: count > 1 ? `Print ${count}` : "Print!", icon: "printer", primary: true, value: true }] });
@@ -892,17 +956,20 @@
     await send(job);
   }
   async function send(job) {
+    if (!B.supported) return toast("Printing needs Chrome or Edge on a computer. You can still design here and export the label.", "warn", 8000);
+    // first print in the browser version: connect the printer first
+    if (!S.port && B.canChoosePort && !(await connectDialog())) return;
     const packed = Render.pack(job);
     const btn = $("#btnPrint");
     btn.classList.add("busy");
     setPill("busy", "Printing…");
     try {
-      const r = await api.post("/api/print", { port: S.port, widthBytes: packed.widthBytes, height: packed.height, data: Render.b64(packed.data), density: S.settings.density || null });
-      if (r.ok && !r.acked) { toast(`Sent to ${r.port}, but the printer never confirmed — check the label, and that the printer is on and has paper.`, "warn", 8000); setPill("warn", "No confirmation from printer"); }
-      else if (r.ok) { toast(`Printed! (${r.seconds}s on ${r.port})`, "ok"); confetti(); setPill("ok", ((S.ports.find((p) => p.device === r.port) || {}).name || r.port) + " · ready"); }
+      const r = await B.print(S.port, packed, S.settings.density);
+      if (r.ok && !r.acked) { toast(`Sent to ${portName(r.port)}, but the printer never confirmed — check the label, and that the printer is on and has paper.`, "warn", 8000); setPill("warn", "No confirmation from printer"); }
+      else if (r.ok) { toast(`Printed! (${r.seconds}s on ${portName(r.port)})`, "ok"); confetti(); setPill("ok", portName(r.port) + " · ready"); }
       else { toast(r.error || "Print failed", "err", 7000); setPill("err", "Print failed — check printer"); }
     } catch (e) {
-      toast("Couldn't reach Label Lab's helper: " + e.message, "err", 7000);
+      toast((B.kind === "desktop" ? "Couldn't reach Label Lab's helper: " : "Printing failed: ") + e.message, "err", 7000);
     } finally {
       btn.classList.remove("busy");
     }
@@ -917,18 +984,19 @@
     Ed.st.name = name;
     const doc = Ed.toDoc();
     doc.thumb = Ed.thumbnail();
-    const r = await api.post("/api/design", { ...doc, name });
+    const r = await B.saveDesign({ ...doc, name });
     if (r.ok) toast(`Saved "${r.name}"`, "ok"); else toast(r.error || "Save failed", "err");
   }
   async function openDialog() {
-    const r = await api.get("/api/designs");
+    const r = await B.listDesigns();
     const grid = h("div.design-grid");
-    const body = h("div", h("p.sub", "Saved in ", h("code", r.folder)), grid);
+    const body = h("div", r.folder ? h("p.sub", "Saved in ", h("code", r.folder))
+      : h("p.sub", "Saved in this browser on this computer. Use “Export this label” to keep a copy or move it to another computer."), grid);
     for (const d of r.designs) {
       const del = h("button.icon-btn.sm.danger.del", { title: "Delete", html: ti("trash", { size: 16 }) });
       const card = h("div.design", h("div.thumb", d.thumb ? h("img", { src: d.thumb }) : icon("tag")), h("div.nm", d.name), h("small", new Date(d.modified * 1000).toLocaleString()), del);
       card.onclick = async () => {
-        const doc = await api.get("/api/design?name=" + encodeURIComponent(d.name));
+        const doc = await B.getDesign(d.name);
         await Ed.loadDoc(doc);
         afterDocLoad();
         $(".modal-back")._close(null);
@@ -936,7 +1004,7 @@
       };
       del.onclick = async (e) => {
         e.stopPropagation();
-        if (del.dataset.armed) { await api.del("/api/design?name=" + encodeURIComponent(d.name)); card.remove(); toast("Deleted", "info", 1500); }
+        if (del.dataset.armed) { await B.deleteDesign(d.name); card.remove(); toast("Deleted", "info", 1500); }
         else { del.dataset.armed = 1; del.innerHTML = "Sure?"; del.style.width = "auto"; del.style.padding = "0 8px"; }
       };
       grid.append(card);
@@ -1044,11 +1112,7 @@
   // click on empty stage → deselect
   stage.addEventListener("mousedown", (e) => { if (e.target === stage || e.target.id === "roll") { Ed.canvas.discardActiveObject(); Ed.canvas.requestRenderAll(); } });
 
-  // heartbeat so the helper quits when the window is closed
-  const ping = () => fetch("/api/ping", { method: "POST" }).catch(() => {});
-  ping();
-  setInterval(ping, 5000);
-  window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", "{}"));
+  B.startLifecycle();
 
   // ---------- start ----------
   setMode(S.settings.mode || "simple");

@@ -17,8 +17,38 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4       # tests/test_web_parity.py runs the browser's protocol code
+        with: { node-version: "22" }
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+
+  # The project site and the browser-only version of the app, on GitHub Pages.
+  # The web app is copied from labellab/web, the exact folder the desktop builds bundle,
+  # so every push to main ships the same front end to both. Deploys only after tests pass.
+  pages:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency: { group: pages, cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site (docs/ + the app at /app/)
+        run: |
+          mkdir _site
+          cp -r docs/. _site/
+          cp -r labellab/web _site/app
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
 
   build:
     needs: test

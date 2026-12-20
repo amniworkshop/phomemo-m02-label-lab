@@ -285,6 +285,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 17px;
 .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .tip { display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 181, 71, .08); border: 1px solid rgba(255, 181, 71, .25); color: #f4d9a8; font-size: 12.5px; line-height: 1.45; }
 .tip .ico { color: var(--a3); }
+.connect-steps { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.connect-steps b { color: #fff; }
+.modal .connect-steps { font-size: 14px; line-height: 1.5; }
+.connect-msg { margin-top: 14px; font-size: 13px; color: var(--dim); min-height: 1em; }
+.connect-msg.warn { color: #f4d9a8; }
 
 /* ---------- paper picker popover ---------- */
 .pop { position: fixed; z-index: 40; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: var(--shadow); padding: 12px; animation: popin .14s ease-out; }
